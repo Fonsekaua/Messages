@@ -1,0 +1,75 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Users {
+  id Int @id @default(autoincrement())
+
+  status Boolean @default(true)
+  avatar String @default("../uploads/user-avatar.jpg")
+
+  name String
+  email String @unique
+  bio String?
+  password String
+
+  createdAt DateTime @default(now())
+  updateAt DateTime @updatedAt
+
+  sentMessages Message[] @relation("Sender")
+  receivedMessages Message[] @relation("Recipient")
+
+  groups GroupMember[]
+}
+
+model Message {
+  id String @id @default(ulid())
+
+  content String
+  createdAt DateTime @default(now())
+
+  idSender Int
+  idRecipient Int?
+
+  sender Users @relation("Sender", fields: [idSender], references: [id])
+  recipient Users? @relation("Recipient", fields: [idRecipient], references: [id])
+
+  groupId String?
+  group Group? @relation(fields: [groupId], references: [id])
+}
+
+model Group {
+  id String @id @default(ulid())
+
+  name String
+  avatar String?
+
+  createdAt DateTime @default(now())
+
+  members GroupMember[]
+  messages Message[]
+}
+
+model GroupMember {
+  id String @id @default(ulid())
+
+  groupId String
+  userId Int
+
+  joinedAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id])
+  user Users @relation(fields: [userId], references: [id])
+
+  @@unique([groupId, userId])
+}
